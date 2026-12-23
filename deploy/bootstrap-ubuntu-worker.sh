@@ -46,11 +46,12 @@ if [[ ! -f "$env_file" ]]; then
     read -r -s -p "Worker token (same value configured on the gateway): " token
     printf '\\n'
   fi
-  [[ "$gateway" == https://* && "$gateway" != */ ]] || {
+  gateway_host="${gateway#https://}"
+  [[ "$gateway" == https://* && -n "$gateway_host" && "$gateway_host" != */* ]] || {
     echo "VM_GATEWAY_URL must be an HTTPS origin without a trailing slash." >&2
     exit 1
   }
-  [[ ${#token} -ge 32 && "$token" != *[[:space:]]* ]] || {
+  [[ "$token" =~ ^[A-Za-z0-9_-]{32,}$ ]] || {
     echo "VM_WORKER_TOKEN must be at least 32 characters with no whitespace." >&2
     exit 1
   }
@@ -65,16 +66,17 @@ set -a
 # This root-owned file is the worker's local deployment configuration.
 source "$env_file"
 set +a
-[[ "$VM_GATEWAY_URL" == https://* && "$VM_GATEWAY_URL" != */ ]] || {
+gateway_host="${VM_GATEWAY_URL#https://}"
+[[ "$VM_GATEWAY_URL" == https://* && -n "$gateway_host" && "$gateway_host" != */* ]] || {
   echo "Invalid VM_GATEWAY_URL in $env_file." >&2
   exit 1
 }
-[[ ${#VM_WORKER_TOKEN} -ge 32 ]] || {
+[[ "$VM_WORKER_TOKEN" =~ ^[A-Za-z0-9_-]{32,}$ ]] || {
   echo "VM_WORKER_TOKEN in $env_file must contain at least 32 characters." >&2
   exit 1
 }
 workspace_root="${DEVMCP_WORKSPACE_ROOT:-$workspace_root}"
-install -d -m 2770 -o 10001 -g 10001 "$workspace_root"
+install -d -m 0755 "$workspace_root"
 
 install -m 0644 "$repo_root/deploy/devmcp-worker.service" \
   /etc/systemd/system/devmcp-worker.service
