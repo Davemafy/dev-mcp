@@ -28,7 +28,8 @@ persistent filesystem for cross-VM file continuity. A local boot disk is not
 a backup; full workspace/object-storage recovery is not yet implemented.
 
 The older native single-VM deployment and Docker polling worker remain
-available as compatibility paths; see the deployment docs below.
+available as compatibility paths: [native deployment](docs/direct-vultr.md) and
+[Docker worker](docs/persistent-vultr-worker.md).
 
 ## Legacy Railway / E2B deployment (rollback reference)
 
