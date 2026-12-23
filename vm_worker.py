@@ -1,8 +1,8 @@
 """Generic DevMCP execution worker; outbound HTTPS only, no AI model.
 
-Run inside the restricted devmcp-vm-worker Docker container, never directly
-on the Refit host. Development commands run as UID 10001 with a sanitized
-environment; the worker's Railway token remains in the control process.
+Run as a small outbound-only service on any compatible Ubuntu worker.
+Development commands run as UID 10001 with a sanitized environment; the
+worker token remains in the control process.
 """
 from __future__ import annotations
 
