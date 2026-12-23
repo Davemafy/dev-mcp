@@ -45,7 +45,7 @@ if [[ ! -f "$env_file" ]]; then
   [[ -n "$gateway" ]] || read -r -p "DevMCP gateway HTTPS origin: " gateway
   if [[ -z "$token" ]]; then
     read -r -s -p "Worker token (same value configured on the gateway): " token
-    printf '\\n'
+    printf '\n'
   fi
   gateway_host="${gateway#https://}"
   [[ "$gateway" == https://* && -n "$gateway_host" && "$gateway_host" != */* && "$gateway_host" != *[\?#]* ]] || {
@@ -57,7 +57,7 @@ if [[ ! -f "$env_file" ]]; then
     exit 1
   }
   umask 077
-  printf 'VM_GATEWAY_URL=%s\\nVM_WORKER_TOKEN=%s\\nDEVMCP_WORKSPACE_ROOT=%s\\n' \
+  printf 'VM_GATEWAY_URL=%s\nVM_WORKER_TOKEN=%s\nDEVMCP_WORKSPACE_ROOT=%s\n' \
     "$gateway" "$token" "$workspace_root" > "$env_file"
 fi
 
@@ -78,7 +78,7 @@ gateway_host="${VM_GATEWAY_URL#https://}"
 }
 workspace_root="${DEVMCP_WORKSPACE_ROOT:-$workspace_root}"
 if ! grep -q '^DEVMCP_WORKSPACE_ROOT=' "$env_file"; then
-  printf 'DEVMCP_WORKSPACE_ROOT=%s\\n' "$workspace_root" >> "$env_file"
+  printf 'DEVMCP_WORKSPACE_ROOT=%s\n' "$workspace_root" >> "$env_file"
 fi
 mkdir -p "$workspace_root"
 
