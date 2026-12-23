@@ -11,6 +11,7 @@ EnvironmentFile=/etc/devmcp/worker.env
 ExecStart=/usr/bin/python3 /opt/dev-mcp/vm_worker.py
 Restart=always
 RestartSec=3
+Environment=PYTHONUNBUFFERED=1
 
 [Install]
 WantedBy=multi-user.target
