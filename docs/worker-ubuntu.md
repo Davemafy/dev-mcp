@@ -9,8 +9,8 @@ port, Docker, provider SDK, or provider-specific agent.
 Deploy the existing DevMCP gateway on any supported ASGI host. Configure:
 
 - `VM_WORKER_TOKEN`: the same random value used by the worker (32+ characters).
-- A persistent `/data` volume for the gateway's SQLite job queue, or the
-  existing supported shared-state backend for stateless deployments.
+- A persistent `/data` volume for the gateway's SQLite job queue. The VM
+  polling link is disabled in stateless gateway mode.
 - Stable OAuth credentials and issuer URL across gateway redeployments.
 
 The gateway exposes `/internal/vm/*` for the worker and the existing MCP
