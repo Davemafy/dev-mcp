@@ -1,7 +1,7 @@
 # Generic Ubuntu worker
 
-DevMCP's gateway is the control plane. This machine is only an execution
-worker. It connects outbound over HTTPS, so the VM needs no public worker
+DevMCP's gateway is the control plane and must run independently of this
+execution VM. This machine is only a worker. It connects outbound over HTTPS, so the VM needs no public worker
 port, Docker, provider SDK, or provider-specific agent.
 
 ## Gateway
