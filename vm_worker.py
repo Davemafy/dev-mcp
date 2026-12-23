@@ -1,4 +1,4 @@
-"""Dedicated Vultr execution worker; outbound HTTPS only, no AI model.
+"""Generic DevMCP execution worker; outbound HTTPS only, no AI model.
 
 Run inside the restricted devmcp-vm-worker Docker container, never directly
 on the Refit host. Development commands run as UID 10001 with a sanitized
@@ -25,12 +25,12 @@ from host_admin import admin_status, run_host_command
 
 ROOT = Path(os.getenv("DEVMCP_WORKSPACE_ROOT", "/workspaces"))
 IDENT = re.compile(r"^[a-f0-9]{32}$")
-UID = 10001
-GID = 10001
+UID = int(os.getenv("DEVMCP_WORKSPACE_UID", "10001"))
+GID = int(os.getenv("DEVMCP_WORKSPACE_GID", "10001"))
 RUNNING = {}
 SAFE_ENV = {
     "PATH": "/opt/devmcp-python/bin:/usr/local/bin:/usr/bin:/bin",
-    "PLAYWRIGHT_BROWSERS_PATH": "/opt/devmcp-browsers",
+    "PLAYWRIGHT_BROWSERS_PATH": os.getenv("PLAYWRIGHT_BROWSERS_PATH", "/opt/devmcp-browsers"),
     "LANG": "C.UTF-8",
     "PYTHONDONTWRITEBYTECODE": "1",
 }
@@ -259,7 +259,7 @@ def main():
         raise SystemExit("VM_WORKER_TOKEN must be at least 32 characters")
     if not ROOT.is_dir() or not os.access(ROOT, os.W_OK):
         raise SystemExit("Worker workspace volume is missing or not writable")
-    print("DevMCP Vultr worker started; outbound HTTPS only", flush=True)
+    print("DevMCP worker started; outbound HTTPS only", flush=True)
     threading.Thread(target=_heartbeat_loop, args=(base, token),
                      daemon=True, name="vm-heartbeat").start()
     retry = 1
