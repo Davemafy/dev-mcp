@@ -11,11 +11,6 @@ EnvironmentFile=/etc/devmcp/worker.env
 ExecStart=/usr/bin/python3 /opt/dev-mcp/vm_worker.py
 Restart=always
 RestartSec=3
-UMask=0077
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=full
-ReadWritePaths=/srv/devmcp-workspaces
 
 [Install]
 WantedBy=multi-user.target
