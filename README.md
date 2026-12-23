@@ -1,26 +1,34 @@
 # dev-mcp
 
-A single-owner remote development environment exposed through authenticated MCP.
+A single-owner development control plane with provider-neutral execution workers.
 
-## Primary deployment: native Vultr + systemd
+## Recommended deployment: gateway + generic worker
 
-The gateway and development commands run directly on the Ubuntu VM, without
-Docker, Railway, or a polling worker. ChatGPT uses an HTTPS MCP endpoint;
-owner-authorized SSH handles root-level host administration.
+The gateway is the control plane. Any compatible Ubuntu VM can join as an
+outbound-only worker. The worker does not need a public port, Docker, or a
+provider-specific agent.
+
+- [Generic Ubuntu worker setup](docs/worker-ubuntu.md)
+- [Worker bootstrap](deploy/bootstrap-ubuntu-worker.sh)
+- [Worker service](deploy/devmcp-worker.service)
 
 ```bash
-cd /opt/dev-mcp
-git pull --ff-only origin main
-sudo DEVMCP_DOMAIN=devmcp.davemafy.xyz bash deploy/bootstrap-vultr-native.sh
-curl -fsS http://127.0.0.1:8742/health
+git clone https://github.com/Davemafy/dev-mcp.git
+cd dev-mcp
+sudo bash deploy/bootstrap-ubuntu-worker.sh
 ```
 
-Configure a DNS A record and an HTTPS reverse proxy for
-`https://devmcp.davemafy.xyz/mcp`. The service binds only to localhost.
-It preserves the existing `/srv/devmcp-workspaces` directory. **Keep the
-old gateway online until OAuth and workspace recovery have been verified.**
+Configure the gateway with the same `VM_WORKER_TOKEN` entered during
+bootstrap and give its job queue durable storage. Keep the gateway URL and
+OAuth credentials stable when redeploying the control plane.
 
-See [Native Vultr setup and rollback](docs/direct-vultr.md).
+**Continuity boundary:** the job queue lives with the gateway, but worker
+workspace files still live under `DEVMCP_WORKSPACE_ROOT`. Use a shared
+persistent filesystem for cross-VM file continuity. A local boot disk is not
+a backup; full workspace/object-storage recovery is not yet implemented.
+
+The older native single-VM deployment and Docker polling worker remain
+available as compatibility paths; see the deployment docs below.
 
 ## Legacy Railway / E2B deployment (rollback reference)
 
