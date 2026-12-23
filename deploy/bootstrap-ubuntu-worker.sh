@@ -34,7 +34,8 @@ if [[ "$(getent passwd 10001 | cut -d: -f1)" != "devmcp-worker" && \
   exit 1
 fi
 
-install -d -m 0755 "$install_root" /etc/devmcp
+install -d -m 0755 "$install_root"
+install -d -m 0700 /etc/devmcp
 install -m 0644 "$repo_root/vm_worker.py" "$install_root/vm_worker.py"
 install -m 0644 "$repo_root/host_admin.py" "$install_root/host_admin.py"
 
@@ -47,7 +48,7 @@ if [[ ! -f "$env_file" ]]; then
     printf '\\n'
   fi
   gateway_host="${gateway#https://}"
-  [[ "$gateway" == https://* && -n "$gateway_host" && "$gateway_host" != */* ]] || {
+  [[ "$gateway" == https://* && -n "$gateway_host" && "$gateway_host" != */* && "$gateway_host" != *[\?#]* ]] || {
     echo "VM_GATEWAY_URL must be an HTTPS origin without a trailing slash." >&2
     exit 1
   }
@@ -67,7 +68,7 @@ set -a
 source "$env_file"
 set +a
 gateway_host="${VM_GATEWAY_URL#https://}"
-[[ "$VM_GATEWAY_URL" == https://* && -n "$gateway_host" && "$gateway_host" != */* ]] || {
+[[ "$VM_GATEWAY_URL" == https://* && -n "$gateway_host" && "$gateway_host" != */* && "$gateway_host" != *[\?#]* ]] || {
   echo "Invalid VM_GATEWAY_URL in $env_file." >&2
   exit 1
 }
@@ -76,7 +77,10 @@ gateway_host="${VM_GATEWAY_URL#https://}"
   exit 1
 }
 workspace_root="${DEVMCP_WORKSPACE_ROOT:-$workspace_root}"
-install -d -m 0755 "$workspace_root"
+if ! grep -q '^DEVMCP_WORKSPACE_ROOT=' "$env_file"; then
+  printf 'DEVMCP_WORKSPACE_ROOT=%s\\n' "$workspace_root" >> "$env_file"
+fi
+mkdir -p "$workspace_root"
 
 install -m 0644 "$repo_root/deploy/devmcp-worker.service" \
   /etc/systemd/system/devmcp-worker.service
