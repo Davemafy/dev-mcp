@@ -29,7 +29,7 @@ UID = int(os.getenv("DEVMCP_WORKSPACE_UID", "10001"))
 GID = int(os.getenv("DEVMCP_WORKSPACE_GID", "10001"))
 RUNNING = {}
 SAFE_ENV = {
-    "PATH": "/opt/devmcp-python/bin:/usr/local/bin:/usr/bin:/bin",
+    "PATH": os.getenv("DEVMCP_WORKER_PATH", "/usr/local/bin:/usr/bin:/bin"),
     "PLAYWRIGHT_BROWSERS_PATH": os.getenv("PLAYWRIGHT_BROWSERS_PATH", "/opt/devmcp-browsers"),
     "LANG": "C.UTF-8",
     "PYTHONDONTWRITEBYTECODE": "1",
