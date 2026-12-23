@@ -100,6 +100,20 @@ jobs:
             -v devmcp-vm-ci:/workspaces \
             --entrypoint python3 devmcp-vm-worker:ci -c 'import vm_worker as w; x=w.execute("create",{}); y=w.execute("run",{"worker_id":x["worker_id"],"command":"id -u"}); assert y["exit_code"]==0 and y["stdout"].strip()=="10001", y; assert w.execute("status",{"worker_id":x["worker_id"]})["ready"]; print("VM worker sandbox UID isolation verified")'
 
+      - name: Verify generic Ubuntu worker deployment
+        run: |
+          set -euo pipefail
+          bash -n deploy/bootstrap-ubuntu-worker.sh
+          python -m compileall -q vm_worker.py host_admin.py
+          if command -v systemd-analyze >/dev/null; then
+            touch /tmp/devmcp-worker.env
+            sed -e 's@^WorkingDirectory=.*@WorkingDirectory=/tmp@' \
+                -e 's@^EnvironmentFile=.*@EnvironmentFile=/tmp/devmcp-worker.env@' \
+                -e "s@^ExecStart=.*@ExecStart=$(command -v python) -V@" \
+              deploy/devmcp-worker.service > /tmp/devmcp-worker.service
+            systemd-analyze verify /tmp/devmcp-worker.service
+          fi
+
       - name: Verify native Vultr systemd deployment (no Docker)
         run: |
           set -euo pipefail
