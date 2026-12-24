@@ -55,6 +55,19 @@ The MCP endpoint is owner-authenticated. `machine_exec` intentionally provides r
 
 On direct-host deployments, `browser_setup` verifies the host Playwright/Chromium installation and `browser_visit` navigates without a workspace ID. Screenshots are retained under `/srv/devmcp-native-state/browser-captures`.
 
-`artifact_put`, `artifact_get`, and `artifact_list` provide persistent local artifact storage. Upload content as base64; retrieval is chunked and returns base64 so a client can reassemble binary files. Keys are relative, traversal-safe paths. The default store is `/srv/devmcp-native-state/artifacts` and is protected by the owner-authenticated MCP endpoint.
+`artifact_put`, `artifact_get`, and `artifact_list` provide persistent artifact storage. Upload content as base64; retrieval is chunked and returns base64 so a client can reassemble binary files. Keys are relative, traversal-safe paths. The default backend is local storage at `/srv/devmcp-native-state/artifacts`.
 
-**Recovery boundary:** this default store survives MCP/service restarts on the same host. The current Oracle VM has no separate mounted durable volume and no configured object-storage bucket. Therefore local artifacts are not yet guaranteed to survive loss/replacement of the VM. Cross-host recovery requires attaching/mounting a durable volume at the configured artifact root or configuring a compatible object-store adapter before claiming that guarantee.
+### S3-compatible object storage
+
+Set `DEVMCP_ARTIFACT_BACKEND=s3` and configure these variables in the service's root-managed environment file (`/etc/devmcp/native.env`):
+
+- `DEVMCP_S3_ENDPOINT_URL`
+- `DEVMCP_S3_BUCKET`
+- `DEVMCP_S3_REGION`
+- `DEVMCP_S3_ACCESS_KEY_ID`
+- `DEVMCP_S3_SECRET_ACCESS_KEY`
+- Optional: `DEVMCP_S3_ADDRESSING_STYLE=path` (default)
+
+The adapter uses the S3 API and SigV4, not a provider SDK. It is suitable for Oracle Object Storage's S3-compatible endpoint and other compatible services. Credentials must remain in the host environment file, never in Git, MCP arguments, or logs. Restart `devmcp-native` after changing configuration. The local backend remains the default when object storage is not configured.
+
+**Recovery boundary:** S3 mode stores artifact bytes outside the VM and allows retrieval through the same MCP tools after host replacement, provided the bucket and credentials remain available. Existing local files are not automatically migrated when switching backends.
