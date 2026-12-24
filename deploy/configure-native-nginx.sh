@@ -10,7 +10,7 @@ fi
 command -v nginx >/dev/null
 command -v curl >/dev/null
 health="$(curl -fsS --max-time 8 http://127.0.0.1:8742/health)"
-if ! printf '%s' "$health" | python3 -c 'import json,sys;x=json.load(sys.stdin);assert x["ready"] is True and x["vm_link"]["mode"]=="direct-vultr"'; then
+if ! printf '%s' "$health" | python3 -c 'import json,sys;x=json.load(sys.stdin);assert x["ready"] is True and x["vm_link"]["mode"]=="direct-local"'; then
   echo "Native DevMCP isn't ready." >&2; exit 1
 fi
 
