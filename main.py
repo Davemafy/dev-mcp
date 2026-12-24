@@ -22,7 +22,7 @@ def build_app(machine_factory=None):
     oauth=OAuth(settings)
     machine=build_machine(oauth,sandbox_factory=machine_factory)
     host_access=HostAccess.from_env()
-    mcp=FastMCP('dev-mcp · private development machine')
+    mcp=FastMCP('DevMCP · persistent machine')
 
     @mcp.tool()
     def workspace_create() -> dict:
