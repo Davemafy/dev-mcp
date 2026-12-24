@@ -246,7 +246,9 @@ def test_complete_gateway_routing_with_fake_fastmcp(monkeypatch,tmp_path):
     monkeypatch.setenv('OWNER_PASSWORD','p'*30)
     monkeypatch.setenv('TOKEN_SIGNING_SECRET','s'*42)
     monkeypatch.setenv('AUTH_DB_PATH',str(tmp_path/'app-auth.sqlite'))
-    app=build_app(machine_factory=FakeSandbox)
+    monkeypatch.setenv('VM_EXECUTION_MODE', 'direct')
+    monkeypatch.setenv('WORKSPACE_BACKEND', 'local')
+    app=build_app()
     async def workflow():
         transport=httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport,base_url='https://example.up.railway.app') as client:
@@ -259,10 +261,9 @@ def test_complete_gateway_routing_with_fake_fastmcp(monkeypatch,tmp_path):
             valid=await client.post('/mcp',headers={'Authorization':f'Bearer {access}'})
             assert valid.status_code==200
             names=valid.json()['tools']
-            assert 'run_terminal_command' in names and 'read_file' in names and 'workspace_close' in names
-            assert {'host_access_prepare', 'host_access_status', 'host_access_deploy'} <= set(names)
+            assert {'machine_status', 'machine_exec', 'browser_setup', 'browser_visit', 'artifact_put', 'artifact_get', 'artifact_list'} <= set(names)
+            assert not {'workspace_create', 'workspace_status', 'workspace_close', 'write_file', 'read_file', 'list_files', 'run_terminal_command', 'start_process', 'list_processes', 'stop_process', 'preview_url', 'workspace_host_prepare', 'host_access_prepare'} & set(names)
             assert health.json()['host_access_version'] == 1
-            assert health.json()['host_access_configured'] is False
     asyncio.run(workflow())
 
 

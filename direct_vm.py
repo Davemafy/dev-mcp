@@ -107,7 +107,7 @@ class DirectVmStatus:
 
 
 def register_direct_vm_tools(mcp, oauth):
-    """Expose generic persistent-machine tools plus legacy workspace compatibility."""
+    """Expose only the generic persistent-machine tools on direct-host deployments."""
     machine = LocalMachine(oauth)
     state = DirectVmStatus()
 
@@ -170,67 +170,6 @@ def register_direct_vm_tools(mcp, oauth):
     def vm_status() -> dict:
         """Inspect the on-VM direct executor; there is no remote polling worker."""
         return state.status()
-
-    @mcp.tool()
-    def vm_workspace_create() -> dict:
-        """Create a persistent local workspace."""
-        return machine.create()
-
-    @mcp.tool()
-    def vm_workspace_recover() -> dict:
-        """Recover prior local workspace folders and issue new signed handles."""
-        return machine.recover()
-
-    @mcp.tool()
-    def vm_workspace_status(workspace_id: str) -> dict:
-        """Inspect an authenticated local workspace."""
-        return machine.status(workspace_id)
-
-    @mcp.tool()
-    def vm_workspace_close(workspace_id: str) -> dict:
-        """Delete only the specified workspace, not other VM files."""
-        return machine.close(workspace_id)
-
-    @mcp.tool()
-    def vm_run(workspace_id: str, command: str, timeout_seconds: int = 90) -> dict:
-        """Run an unprivileged development command directly on this host."""
-        return machine.run(workspace_id, command, timeout_seconds)
-
-    @mcp.tool()
-    def vm_write_file(workspace_id: str, path: str, content: str) -> dict:
-        """Write UTF-8 data under the specified workspace."""
-        return machine.write(workspace_id, path, content)
-
-    @mcp.tool()
-    def vm_read_file(workspace_id: str, path: str) -> dict:
-        """Read UTF-8 data inside the specified workspace."""
-        return machine.read(workspace_id, path)
-
-    @mcp.tool()
-    def vm_list_files(workspace_id: str, path: str = ".") -> dict:
-        """List files only within the specified workspace."""
-        return machine.list_files(workspace_id, path)
-
-    @mcp.tool()
-    def vm_artifact_read(workspace_id: str, path: str,
-                         offset: int = 0, chunk_size: int = 24000) -> dict:
-        """Read a bounded binary artifact chunk from an authorized workspace."""
-        return machine.artifact_read(workspace_id, path, offset, chunk_size)
-
-    @mcp.tool()
-    def vm_start_process(workspace_id: str, command: str) -> dict:
-        """Launch a bounded background process directly on Vultr."""
-        return machine.start_process(workspace_id, command)
-
-    @mcp.tool()
-    def vm_list_processes(workspace_id: str) -> dict:
-        """List development processes in the specified workspace."""
-        return machine.list_processes(workspace_id)
-
-    @mcp.tool()
-    def vm_stop_process(workspace_id: str, pid: int) -> dict:
-        """Stop an owned workspace process by PID."""
-        return machine.stop_process(workspace_id, pid)
 
     @mcp.tool()
     def vm_host_admin_status() -> dict:

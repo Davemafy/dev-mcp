@@ -24,93 +24,21 @@ def build_app(machine_factory=None):
     host_access=HostAccess.from_env()
     mcp=FastMCP('DevMCP · persistent machine')
 
-    @mcp.tool()
-    def workspace_create() -> dict:
-        """Create a workspace in the configured execution backend."""
-        return machine.create()
+    if os.getenv("VM_EXECUTION_MODE") != "direct":
+        @mcp.tool()
+        def host_access_prepare(expected_fingerprint: str) -> dict:
+            """Configure the separate restricted host-access integration."""
+            return host_access.prepare(expected_fingerprint)
 
-    @mcp.tool()
-    def workspace_status(workspace_id: str) -> dict:
-        """Check an existing workspace; use workspace_id='recover' to discover surviving owner workspaces and obtain fresh signed handles without creating a new machine."""
-        return machine.status(workspace_id)
+        @mcp.tool()
+        def host_access_status() -> dict:
+            """Read status from the separately pinned host."""
+            return host_access.status()
 
-    @mcp.tool()
-    def workspace_close(workspace_id: str) -> dict:
-        """Close the selected workspace and its filesystem (destructive)."""
-        return machine.close(workspace_id)
-
-    @mcp.tool()
-    def write_file(workspace_id: str, path: str, content: str) -> dict:
-        """Write UTF-8 text in the existing workspace; paths are relative to /home/user."""
-        return machine.write(workspace_id,path,content)
-
-    @mcp.tool()
-    def read_file(workspace_id: str, path: str) -> dict:
-        """Read a text file in the same E2B workspace; large output is truncated."""
-        return machine.read(workspace_id,path)
-
-    @mcp.tool()
-    def list_files(workspace_id: str, path: str='.') -> dict:
-        """List up to 100 files in /home/user or its subdirectories."""
-        return machine.list_files(workspace_id,path)
-
-    @mcp.tool()
-    def run_terminal_command(workspace_id: str, command: str, timeout_seconds: int=120) -> dict:
-        """Execute a shell command in the existing E2B Linux machine, preserving stdout/stderr and exit code."""
-        return machine.run(workspace_id,command,timeout_seconds)
-
-    @mcp.tool()
-    def start_process(workspace_id: str, command: str) -> dict:
-        """Start a background process (such as a dev server) inside E2B and return its PID."""
-        return machine.start_process(workspace_id,command)
-
-    @mcp.tool()
-    def list_processes(workspace_id: str) -> dict:
-        """List currently running E2B processes."""
-        return machine.list_processes(workspace_id)
-
-    @mcp.tool()
-    def stop_process(workspace_id: str, pid: int) -> dict:
-        """Terminate a background process by PID inside E2B."""
-        return machine.stop_process(workspace_id,pid)
-
-    @mcp.tool()
-    def preview_url(workspace_id: str, port: int=3000) -> dict:
-        """Get HTTPS preview URL for a server listening on 0.0.0.0 in the E2B workspace."""
-        return machine.preview_url(workspace_id,port)
-
-    @mcp.tool()
-    def host_access_prepare(expected_fingerprint: str) -> dict:
-        """Pin a fingerprint independently checked on Vultr, create a persistent SSH identity,
-        and return a public-key authorization command. No private key is returned."""
-        return host_access.prepare(expected_fingerprint)
-
-    @mcp.tool()
-    def host_access_status() -> dict:
-        """Read status from the single pinned Refit VM. No workspace or remote shell required."""
-        return host_access.status()
-
-    @mcp.tool()
-    def host_access_deploy(revision: str) -> dict:
-        """Deploy a 40-character Git SHA through the server-side restricted forced command."""
-        return host_access.deploy(revision)
-
-    @mcp.tool()
-    def workspace_host_prepare(workspace_id: str, expected_fingerprint: str) -> dict:
-        """Use a signed E2B workspace to verify Vultr's SSH host key and create a short-lived
-        SSH client identity. Returns ONLY the public key and restricted setup command.
-        """
-        return workspace_host_access.prepare(machine, workspace_id, expected_fingerprint)
-
-    @mcp.tool()
-    def workspace_host_status(workspace_id: str) -> dict:
-        """Read restricted Refit VM status over E2B SSH after owner authorization."""
-        return workspace_host_access.status(machine, workspace_id)
-
-    @mcp.tool()
-    def workspace_host_deploy(workspace_id: str, revision: str) -> dict:
-        """Deploy only a pinned Refit commit SHA via the host's restricted SSH command."""
-        return workspace_host_access.deploy(machine, workspace_id, revision)
+        @mcp.tool()
+        def host_access_deploy(revision: str) -> dict:
+            """Deploy a pinned revision through the restricted host command."""
+            return host_access.deploy(revision)
 
     if os.getenv("VM_EXECUTION_MODE") != "direct":
         @mcp.tool()
