@@ -67,3 +67,32 @@ def test_direct_health_status_not_fake_worker():
     assert result["mode"] == "direct-local"
     assert result["direct_execution"] is True
     assert result["worker_connected"] is False
+
+
+def test_generic_machine_tools_need_no_workspace(monkeypatch):
+    import direct_vm
+
+    calls = []
+    def fake_run(command, timeout):
+        calls.append((command, timeout))
+        return {"exit_code": 0, "stdout": "uid=0\\n", "stderr": ""}
+
+    monkeypatch.setattr(direct_vm, "run_host_command", fake_run)
+
+    class FakeMCP:
+        def __init__(self):
+            self.tools = {}
+        def tool(self):
+            def decorate(fn):
+                self.tools[fn.__name__] = fn
+                return fn
+            return decorate
+
+    mcp = FakeMCP()
+    direct_vm.register_direct_vm_tools(mcp, object())
+    assert "machine_status" in mcp.tools
+    assert "machine_exec" in mcp.tools
+    result = mcp.tools["machine_exec"]("id -u", "/", 10)
+    assert result["exit_code"] == 0
+    assert calls[-1][0] == "cd -- / && id -u"
+    assert calls[-1][1] == 10
