@@ -65,8 +65,9 @@ def validate_browser_input(url: str, action: str, selector: str, value: str):
 
 def browser_setup(machine, workspace_id: str) -> dict:
     """Reuse installed Chromium; provision it only when the sandbox needs it."""
+    python_command = shlex.quote(getattr(machine, "browser_python", "python3"))
     probe = (
-        "python3 -c " + shlex.quote(
+        python_command + " -c " + shlex.quote(
             "from playwright.sync_api import sync_playwright;"
             "p=sync_playwright().start();"
             "b=p.chromium.launch(headless=True,args=['--no-sandbox']);"
@@ -76,6 +77,12 @@ def browser_setup(machine, workspace_id: str) -> dict:
     check = machine.run(workspace_id, probe, timeout_seconds=15)
     if check.get("exit_code") == 0:
         return {"installed": True, "reused": True, "exit_code": 0}
+    if hasattr(machine, "browser_python"):
+        return {
+            "installed": False, "reused": False,
+            "exit_code": check.get("exit_code", 1),
+            "error": (check.get("stderr") or "Native Playwright runtime is unavailable")[-2000:],
+        }
     command = (
         "python -m pip install -q playwright && "
         "sudo -n python -m playwright install-deps chromium >/dev/null 2>&1 && "
@@ -96,7 +103,8 @@ def browser_visit(machine, workspace_id: str, url: str, action: str = "inspect",
     validate_browser_input(url, action, selector, value)
     payload = json.dumps({"url": url, "action": action, "selector": selector, "value": value})
     program = base64.b64encode(_BROWSER_RUNNER.encode()).decode()
-    command = ("python -c " + shlex.quote("import base64;exec(base64.b64decode(" + repr(program) + "))")
+    python_command = shlex.quote(getattr(machine, "browser_python", "python"))
+    command = (python_command + " -c " + shlex.quote("import base64;exec(base64.b64decode(" + repr(program) + "))")
                + " " + shlex.quote(payload))
     result = machine.run(workspace_id, command, timeout_seconds=65)
     if result["exit_code"] != 0:
