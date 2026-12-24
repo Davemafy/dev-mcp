@@ -64,6 +64,6 @@ def test_local_command_environment_does_not_inherit_oauth_secrets(local, monkeyp
 
 def test_direct_health_status_not_fake_worker():
     result = DirectVmStatus().status()
-    assert result["mode"] == "direct-vultr"
+    assert result["mode"] == "direct-local"
     assert result["direct_execution"] is True
     assert result["worker_connected"] is False
