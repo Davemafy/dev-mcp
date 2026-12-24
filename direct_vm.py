@@ -11,6 +11,7 @@ Railway workspace handles do not remain valid on the new endpoint.
 from __future__ import annotations
 
 import os
+import shlex
 import sys
 
 from vm_worker import execute
@@ -106,9 +107,34 @@ class DirectVmStatus:
 
 
 def register_direct_vm_tools(mcp, oauth):
-    """Expose the existing VM tool names without Railway or a polling daemon."""
+    """Expose generic persistent-machine tools plus legacy workspace compatibility."""
     machine = LocalMachine(oauth)
     state = DirectVmStatus()
+
+    @mcp.tool()
+    def machine_status() -> dict:
+        """Inspect the persistent host directly. No workspace or worker is involved."""
+        result = run_host_command(
+            "printf 'hostname='; hostname; printf 'user='; id -un; "
+            "printf 'uid='; id -u; printf 'cwd='; pwd; "
+            "printf 'os='; . /etc/os-release && printf '%s\\n' \"$PRETTY_NAME\"; "
+            "printf 'disk='; df -h / | awk 'NR==2 {print $4 \" free of \" $2}'",
+            20,
+        )
+        return {"ready": result["exit_code"] == 0, **result}
+
+    @mcp.tool()
+    def machine_exec(command: str, cwd: str = "/", timeout_seconds: int = 90) -> dict:
+        """Run a command on the persistent host as root. Use ordinary directories for projects; no workspace ID or disposable environment."""
+        if not isinstance(command, str) or not 1 <= len(command) <= 30000 or "\\x00" in command:
+            raise ValueError("Invalid command")
+        if not isinstance(cwd, str) or not cwd.startswith("/") or "\\x00" in cwd:
+            raise ValueError("cwd must be an absolute host path")
+        timeout = min(max(int(timeout_seconds), 1), 600)
+        return run_host_command(
+            "cd -- " + shlex.quote(cwd) + " && " + command,
+            timeout,
+        )
 
     @mcp.tool()
     def vm_status() -> dict:
@@ -178,12 +204,12 @@ def register_direct_vm_tools(mcp, oauth):
 
     @mcp.tool()
     def vm_host_admin_status() -> dict:
-        """Verify owner-authorized SSH administration of the Vultr host."""
+        """Verify owner-authorized administration of this host."""
         return admin_status()
 
     @mcp.tool()
     def vm_host_admin_run(command: str, timeout_seconds: int = 90) -> dict:
-        """Run an owner-authenticated root-equivalent host command via pinned SSH."""
+        """Legacy name for root-equivalent command execution on this host."""
         return run_host_command(command, timeout_seconds)
 
     return [], state
