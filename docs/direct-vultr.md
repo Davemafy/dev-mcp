@@ -60,7 +60,7 @@ curl -fsS https://devmcp.davemafy.xyz/.well-known/oauth-authorization-server
 ```
 
 Add `https://devmcp.davemafy.xyz/mcp` in ChatGPT and authenticate with the
-new owner password. Verify `vm_status` has `mode=direct-vultr`, then
+new owner password. Verify `vm_status` has `mode=direct-local`, then
 `vm_workspace_recover` returns the original workspaces. Run a read-only
 test command, then verify that `vm_host_admin_status` authenticates over
 pinned SSH to the local host.
