@@ -1,4 +1,4 @@
-"""Direct, single-owner development execution on the Vultr VM.
+"""Direct, single-owner development execution on a native Ubuntu host.
 
 No polling worker, Railway gateway or separate execution queue. The FastMCP
 gateway and workspace executor share one deployment while development commands
@@ -10,6 +10,9 @@ Railway workspace handles do not remain valid on the new endpoint.
 """
 from __future__ import annotations
 
+import os
+import sys
+
 from vm_worker import execute
 from host_admin import admin_status, run_host_command
 
@@ -19,6 +22,7 @@ class LocalMachine:
 
     def __init__(self, oauth):
         self.oauth = oauth
+        self.browser_python = os.getenv("DEVMCP_BROWSER_PYTHON", sys.executable)
 
     def _workspace(self, handle):
         data = self.oauth.verify(handle, "workspace")
@@ -91,12 +95,12 @@ class LocalMachine:
     def preview_url(self, handle, port):
         self._workspace(handle)
         return {"available": False,
-                "message": "Vultr workspace previews require a separate authenticated reverse proxy; no public preview has been exposed."}
+                "message": "Workspace previews require a separate authenticated reverse proxy; no public preview has been exposed."}
 
 
 class DirectVmStatus:
     def status(self):
-        return {"configured": True, "mode": "direct-vultr",
+        return {"configured": True, "mode": "direct-local",
                 "persistent": True, "worker_connected": False,
                 "direct_execution": True, "unfinished_tasks": 0}
 
@@ -113,17 +117,17 @@ def register_direct_vm_tools(mcp, oauth):
 
     @mcp.tool()
     def vm_workspace_create() -> dict:
-        """Create a persistent local Vultr workspace."""
+        """Create a persistent local workspace."""
         return machine.create()
 
     @mcp.tool()
     def vm_workspace_recover() -> dict:
-        """Recover all prior Vultr workspace folders and issue new signed handles."""
+        """Recover prior local workspace folders and issue new signed handles."""
         return machine.recover()
 
     @mcp.tool()
     def vm_workspace_status(workspace_id: str) -> dict:
-        """Inspect an authenticated local Vultr workspace."""
+        """Inspect an authenticated local workspace."""
         return machine.status(workspace_id)
 
     @mcp.tool()
@@ -133,7 +137,7 @@ def register_direct_vm_tools(mcp, oauth):
 
     @mcp.tool()
     def vm_run(workspace_id: str, command: str, timeout_seconds: int = 90) -> dict:
-        """Run an unprivileged development command directly on Vultr."""
+        """Run an unprivileged development command directly on this host."""
         return machine.run(workspace_id, command, timeout_seconds)
 
     @mcp.tool()
