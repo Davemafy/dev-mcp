@@ -68,6 +68,6 @@ Set `DEVMCP_ARTIFACT_BACKEND=s3` and configure these variables in the service's 
 - `DEVMCP_S3_SECRET_ACCESS_KEY`
 - Optional: `DEVMCP_S3_ADDRESSING_STYLE=path` (default)
 
-The adapter uses the S3 API and SigV4, not a provider SDK. It is suitable for Oracle Object Storage's S3-compatible endpoint and other compatible services. Credentials must remain in the host environment file, never in Git, MCP arguments, or logs. Restart `devmcp-native` after changing configuration. The local backend remains the default when object storage is not configured.
+The adapter uses the S3 API and SigV4, not a provider SDK. For the current Oracle Object Storage bucket, use endpoint `https://fr3ysq7i7jjd.compat.objectstorage.eu-frankfurt-1.oraclecloud.com`, bucket `devmcp-artifacts`, and region `eu-frankfurt-1`. The same adapter supports other S3-compatible services by changing configuration only. Credentials must remain in the host environment file, never in Git, MCP arguments, or logs. Restart `devmcp-native` after changing configuration. The local backend remains the default when object storage is not configured.
 
-**Recovery boundary:** S3 mode stores artifact bytes outside the VM and allows retrieval through the same MCP tools after host replacement, provided the bucket and credentials remain available. Existing local files are not automatically migrated when switching backends.
+**Recovery boundary:** S3 mode stores artifact bytes outside the VM and allows retrieval through the same MCP tools after host replacement, provided the bucket and credentials remain available. Existing local files are not automatically migrated when switching backends.\n
