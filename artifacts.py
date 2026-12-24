@@ -1,6 +1,7 @@
 """Persistent local artifact storage with safe, bounded authenticated access."""
 from __future__ import annotations
 
+import base64
 import hashlib
 import mimetypes
 import os
@@ -130,7 +131,6 @@ def get(key: str, offset: int = 0, chunk_size: int = CHUNK_MAX) -> dict:
     with path.open("rb") as stream:
         stream.seek(offset)
         data = stream.read(chunk_size)
-    import base64
     return {"key": key, "offset": offset, "bytes": len(data), "size": size,
             "eof": offset + len(data) >= size,
             "content_base64": base64.b64encode(data).decode("ascii"),
