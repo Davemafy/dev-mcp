@@ -1,5 +1,5 @@
 [Unit]
-Description=DevMCP native Vultr gateway (single-owner)
+Description=DevMCP native gateway (single-owner)
 After=network-online.target ssh.service
 Wants=network-online.target
 
