@@ -21,7 +21,8 @@ url = payload["url"]
 action = payload["action"]
 selector = payload["selector"]
 value = payload["value"]
-os.makedirs("/home/user/browser-captures", exist_ok=True)
+capture_dir = os.path.join(os.path.expanduser("~"), "browser-captures")
+os.makedirs(capture_dir, exist_ok=True)
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
     page = browser.new_page(viewport={"width": 1280, "height": 800})
@@ -32,13 +33,13 @@ with sync_playwright() as p:
         elif action == "fill":
             page.locator(selector).first.fill(value, timeout=8000)
         page.wait_for_timeout(300)
-        path = "/home/user/browser-captures/latest.png"
+        path = os.path.join(capture_dir, "latest.png")
         page.screenshot(path=path, full_page=True, timeout=12000)
         print(json.dumps({
             "ok": True, "url": page.url, "title": page.title(),
             "status": response.status if response else None,
             "text": page.locator("body").inner_text(timeout=5000)[:6000],
-            "screenshot_path": path,
+            "screenshot_path": os.path.relpath(path, os.path.expanduser("~")),
             "links": page.locator("a[href]").evaluate_all(
                 "(nodes) => nodes.slice(0, 12).map(a => ({text: a.innerText.slice(0, 80), href: a.href}))"
             )
