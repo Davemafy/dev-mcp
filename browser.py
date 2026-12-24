@@ -1,12 +1,14 @@
-"""Playwright automation executed strictly inside an authenticated E2B workspace.
-
-No browser, subprocess, or untrusted URL is executed by the Railway gateway.
-"""
+"""Playwright automation on the persistent host, with workspace compatibility."""
 from __future__ import annotations
 
 import base64
 import json
+import os
 import shlex
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
 from urllib.parse import urlsplit
 
 _BROWSER_RUNNER = r'''
@@ -39,7 +41,7 @@ with sync_playwright() as p:
             "ok": True, "url": page.url, "title": page.title(),
             "status": response.status if response else None,
             "text": page.locator("body").inner_text(timeout=5000)[:6000],
-            "screenshot_path": os.path.relpath(path, os.path.expanduser("~")),
+            "screenshot_path": path,
             "links": page.locator("a[href]").evaluate_all(
                 "(nodes) => nodes.slice(0, 12).map(a => ({text: a.innerText.slice(0, 80), href: a.href}))"
             )
@@ -64,8 +66,62 @@ def validate_browser_input(url: str, action: str, selector: str, value: str):
         raise ValueError("Fill text must be at most 2000 characters")
 
 
-def browser_setup(machine, workspace_id: str) -> dict:
-    """Reuse installed Chromium; provision it only when the sandbox needs it."""
+def _host_browser_env():
+    # Never pass OAuth signing secrets, owner credentials, or service tokens to
+    # an arbitrary page's browser child process.
+    source = os.environ
+    return {
+        "PATH": source.get("PATH", "/usr/bin:/bin"),
+        "HOME": source.get("HOME", "/nonexistent"),
+        "LANG": source.get("LANG", "C.UTF-8"),
+        "PLAYWRIGHT_BROWSERS_PATH": source.get("PLAYWRIGHT_BROWSERS_PATH", "/opt/devmcp-browsers"),
+        "DEVMCP_BROWSER_CAPTURE_ROOT": source.get("DEVMCP_BROWSER_CAPTURE_ROOT", "/srv/devmcp-native-state/browser-captures"),
+    }
+
+
+def _run_host_browser(payload: dict, timeout: int = 65) -> dict:
+    """Execute Playwright using DevMCP's installed Python/browser on the host."""
+    python = os.getenv("DEVMCP_BROWSER_PYTHON", sys.executable)
+    program = _BROWSER_RUNNER
+    capture_dir = Path(os.getenv("DEVMCP_BROWSER_CAPTURE_ROOT", "/srv/devmcp-native-state/browser-captures"))
+    capture_dir.mkdir(parents=True, exist_ok=True)
+    # The runner lives in the service's private temporary directory and the
+    # screenshot is written to the persistent capture root.
+    program = program.replace(
+        'capture_dir = os.path.join(os.path.expanduser("~"), "browser-captures")',
+        'capture_dir = os.environ.get("DEVMCP_BROWSER_CAPTURE_ROOT", "/srv/devmcp-native-state/browser-captures")'
+    )
+    with tempfile.TemporaryDirectory(prefix="devmcp-browser-") as tmp:
+        runner = Path(tmp) / "runner.py"
+        runner.write_text(program, encoding="utf-8")
+        env = _host_browser_env()
+        env["DEVMCP_BROWSER_CAPTURE_ROOT"] = str(capture_dir)
+        proc = subprocess.run(
+            [python, str(runner), json.dumps(payload)], capture_output=True,
+            text=True, timeout=timeout, check=False, env=env,
+        )
+    if proc.returncode:
+        return {"ok": False, "error": (proc.stderr or proc.stdout)[-2500:], "exit_code": proc.returncode}
+    try:
+        return json.loads(proc.stdout.strip())
+    except (ValueError, TypeError):
+        return {"ok": False, "error": "Browser returned invalid output", "stdout": proc.stdout[-500:]}
+
+
+def browser_setup(machine=None, workspace_id: str | None = None) -> dict:
+    """Verify the persistent host's Playwright and Chromium installation."""
+    if workspace_id is None:
+        python = os.getenv("DEVMCP_BROWSER_PYTHON", sys.executable)
+        try:
+            probe = subprocess.run(
+                [python, "-c", "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(headless=True,args=['--no-sandbox']); b.close(); p.stop()"],
+                capture_output=True, text=True, timeout=25, env=_host_browser_env(),
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return {"installed": False, "reused": False, "error": str(exc)[:1000]}
+        return {"installed": probe.returncode == 0, "reused": probe.returncode == 0,
+                "exit_code": probe.returncode, "error": probe.stderr[-1500:] if probe.returncode else ""}
+    # Compatibility path for existing workspace calls.
     python_command = shlex.quote(getattr(machine, "browser_python", "python3"))
     probe = (
         python_command + " -c " + shlex.quote(
@@ -98,10 +154,12 @@ def browser_setup(machine, workspace_id: str) -> dict:
     return {"installed": result["exit_code"] == 0, "reused": False, **result}
 
 
-def browser_visit(machine, workspace_id: str, url: str, action: str = "inspect",
+def browser_visit(machine=None, workspace_id: str | None = None, url: str = "", action: str = "inspect",
                   selector: str = "", value: str = "") -> dict:
     """Navigate, optionally click/fill an element, capture screenshot and extract visible text."""
     validate_browser_input(url, action, selector, value)
+    if workspace_id is None:
+        return _run_host_browser({"url": url, "action": action, "selector": selector, "value": value})
     payload = json.dumps({"url": url, "action": action, "selector": selector, "value": value})
     program = base64.b64encode(_BROWSER_RUNNER.encode()).decode()
     python_command = shlex.quote(getattr(machine, "browser_python", "python"))

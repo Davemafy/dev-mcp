@@ -112,6 +112,18 @@ def register_direct_vm_tools(mcp, oauth):
     state = DirectVmStatus()
 
     @mcp.tool()
+    def browser_setup() -> dict:
+        """Verify persistent-host Playwright and Chromium. No workspace is required."""
+        from browser import browser_setup as setup
+        return setup()
+
+    @mcp.tool()
+    def browser_visit(url: str, action: str = "inspect", selector: str = "", value: str = "") -> dict:
+        """Browse from the persistent host, optionally click/fill, and save a screenshot. No workspace ID is required."""
+        from browser import browser_visit as visit
+        return visit(url=url, action=action, selector=selector, value=value)
+
+    @mcp.tool()
     def machine_status() -> dict:
         """Inspect the persistent host directly. No workspace or worker is involved."""
         result = run_host_command(
@@ -135,6 +147,24 @@ def register_direct_vm_tools(mcp, oauth):
             "cd -- " + shlex.quote(cwd) + " && " + command,
             timeout,
         )
+
+    @mcp.tool()
+    def artifact_put(key: str, content_base64: str, overwrite: bool = False) -> dict:
+        """Store a base64-encoded binary artifact persistently on this host (100 MiB max)."""
+        from artifacts import put
+        return put(key, content_base64, overwrite)
+
+    @mcp.tool()
+    def artifact_get(key: str, offset: int = 0, chunk_size: int = 48000) -> dict:
+        """Retrieve an artifact as a bounded base64 chunk for transfer into ChatGPT."""
+        from artifacts import get
+        return get(key, offset, chunk_size)
+
+    @mcp.tool()
+    def artifact_list(prefix: str = "") -> dict:
+        """List persistent artifacts by optional key prefix."""
+        from artifacts import list_artifacts
+        return list_artifacts(prefix)
 
     @mcp.tool()
     def vm_status() -> dict:

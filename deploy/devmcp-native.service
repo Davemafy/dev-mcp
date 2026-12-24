@@ -15,6 +15,9 @@ Environment=DEVMCP_WORKSPACE_ROOT=/srv/devmcp-workspaces
 Environment=DEVMCP_HOST_ADMIN_STATE=/srv/devmcp-native-state/ssh
 Environment=DEVMCP_HOST_ADMIN_HOST=127.0.0.1
 Environment=PLAYWRIGHT_BROWSERS_PATH=/opt/devmcp-browsers
+Environment=DEVMCP_BROWSER_PYTHON=/opt/devmcp-python/bin/python
+Environment=DEVMCP_BROWSER_CAPTURE_ROOT=/srv/devmcp-native-state/browser-captures
+Environment=DEVMCP_ARTIFACT_ROOT=/srv/devmcp-native-state/artifacts
 Environment=AUTH_DB_PATH=/srv/devmcp-native-state/oauth.sqlite
 Environment=AGENT_JOBS_ENABLED=0
 Environment=DESKTOP_TOOLS_ENABLED=0

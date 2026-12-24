@@ -112,16 +112,17 @@ def build_app(machine_factory=None):
         """Deploy only a pinned Refit commit SHA via the host's restricted SSH command."""
         return workspace_host_access.deploy(machine, workspace_id, revision)
 
-    @mcp.tool()
-    def browser_setup(workspace_id: str) -> dict:
-        """Install headless Chromium inside this E2B workspace (once per workspace)."""
-        return setup_browser(machine, workspace_id)
+    if os.getenv("VM_EXECUTION_MODE") != "direct":
+        @mcp.tool()
+        def browser_setup(workspace_id: str) -> dict:
+            """Install headless Chromium inside this E2B workspace (once per workspace)."""
+            return setup_browser(machine, workspace_id)
 
-    @mcp.tool()
-    def browser_visit(workspace_id: str, url: str, action: str = "inspect",
-                      selector: str = "", value: str = "") -> dict:
-        """Open a web page in E2B Chromium; optionally click/fill CSS selector; return title, text, links, and screenshot path. Run browser_setup first."""
-        return visit_browser(machine, workspace_id, url, action, selector, value)
+        @mcp.tool()
+        def browser_visit(workspace_id: str, url: str, action: str = "inspect",
+                          selector: str = "", value: str = "") -> dict:
+            """Open a web page in E2B Chromium; optionally click/fill CSS selector; return title, text, links, and screenshot path. Run browser_setup first."""
+            return visit_browser(machine, workspace_id, url, action, selector, value)
 
     extra_routes, jobs, feature_status = install_capabilities(mcp, machine, oauth)
     if os.getenv("VM_EXECUTION_MODE") == "direct":

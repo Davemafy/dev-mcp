@@ -96,3 +96,16 @@ def test_generic_machine_tools_need_no_workspace(monkeypatch):
     assert result["exit_code"] == 0
     assert calls[-1][0] == "cd -- / && id -u"
     assert calls[-1][1] == 10
+
+
+def test_host_browser_and_artifact_tools_register_without_workspace(monkeypatch):
+    import direct_vm
+    monkeypatch.setattr(direct_vm, "run_host_command", lambda *a, **k: {"exit_code": 0, "stdout": "", "stderr": ""})
+    class FakeMCP:
+        def __init__(self): self.tools = {}
+        def tool(self):
+            def decorate(fn): self.tools[fn.__name__] = fn; return fn
+            return decorate
+    mcp = FakeMCP()
+    direct_vm.register_direct_vm_tools(mcp, object())
+    assert {"browser_setup", "browser_visit", "artifact_put", "artifact_get", "artifact_list"} <= set(mcp.tools)

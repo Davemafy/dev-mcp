@@ -39,7 +39,7 @@ class FakeCommands:
     def run(self,cmd,timeout=None,cwd=None,background=False):
         if background:
             return SimpleNamespace(pid=531)
-        p=subprocess.run(cmd,shell=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout,cwd=self.root,text=True)
+        p=subprocess.run(cmd.replace('python ', 'python3 '),shell=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout,cwd=self.root,text=True)
         return SimpleNamespace(stdout=p.stdout,stderr=p.stderr,exit_code=p.returncode)
     def list(self): return [SimpleNamespace(pid=531,cmd='python server.py')]
     def kill(self,pid): return True

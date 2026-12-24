@@ -49,3 +49,12 @@ Workspace and worker tools remain temporarily for backwards compatibility. They 
 ## Access
 
 The MCP endpoint is owner-authenticated. `machine_exec` intentionally provides root-equivalent command execution on this single-owner machine. Treat the MCP OAuth credential as a root credential. Never expose this endpoint to untrusted users or log secrets from shell output.
+
+
+## Browser and artifacts
+
+On direct-host deployments, `browser_setup` verifies the host Playwright/Chromium installation and `browser_visit` navigates without a workspace ID. Screenshots are retained under `/srv/devmcp-native-state/browser-captures`.
+
+`artifact_put`, `artifact_get`, and `artifact_list` provide persistent local artifact storage. Upload content as base64; retrieval is chunked and returns base64 so a client can reassemble binary files. Keys are relative, traversal-safe paths. The default store is `/srv/devmcp-native-state/artifacts` and is protected by the owner-authenticated MCP endpoint.
+
+**Recovery boundary:** this default store survives MCP/service restarts on the same host. The current Oracle VM has no separate mounted durable volume and no configured object-storage bucket. Therefore local artifacts are not yet guaranteed to survive loss/replacement of the VM. Cross-host recovery requires attaching/mounting a durable volume at the configured artifact root or configuring a compatible object-store adapter before claiming that guarantee.

@@ -70,3 +70,28 @@ def test_setup_skips_expensive_installation_when_browser_works():
         "installed": True, "reused": True, "exit_code": 0
     }
     assert machine.calls == 1
+
+
+def test_host_browser_tools_do_not_need_workspace(monkeypatch):
+    import browser
+    seen = {}
+    def fake(payload, timeout=65):
+        seen.update(payload)
+        return {"ok": True, "title": "Example"}
+    monkeypatch.setattr(browser, "_run_host_browser", fake)
+    result = browser.browser_visit(url="https://example.com")
+    assert result["ok"] is True
+    assert seen["url"] == "https://example.com"
+
+
+def test_host_browser_runner_uses_persistent_capture_directory(monkeypatch, tmp_path):
+    import os
+    import browser
+    monkeypatch.setenv("DEVMCP_BROWSER_CAPTURE_ROOT", str(tmp_path / "captures"))
+    monkeypatch.setenv("DEVMCP_BROWSER_PYTHON", sys.executable)
+    result = browser._run_host_browser({"url": "https://example.com", "action": "inspect", "selector": "", "value": ""})
+    assert result["ok"] is True
+    assert result["status"] == 200
+    assert result["title"] == "Example Domain"
+    assert Path(result["screenshot_path"]).is_absolute()
+    assert Path(result["screenshot_path"]).is_file()
