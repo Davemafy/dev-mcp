@@ -84,6 +84,7 @@ def test_host_browser_tools_do_not_need_workspace(monkeypatch):
     assert seen["url"] == "https://example.com"
 
 
+@pytest.mark.skipif(not Path("/opt/devmcp-browsers").exists(), reason="Chromium smoke test runs on the provisioned host")
 def test_host_browser_runner_uses_persistent_capture_directory(monkeypatch, tmp_path):
     import os
     import browser
