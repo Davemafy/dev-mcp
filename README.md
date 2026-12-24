@@ -1,35 +1,35 @@
-# dev-mcp
+# DevMCP
 
-A single-owner development control plane with provider-neutral execution workers.
+A small, owner-operated interface to a persistent Linux machine. The machine
+is the runtime. Projects are ordinary directories. Commands run on the host;
+there is no per-task workspace, disposable sandbox, polling worker, or cloud
+provider dependency in the native mode.
 
-## Recommended deployment: gateway + generic worker
+## Current model: one persistent machine
 
-The gateway is the control plane. Any compatible Ubuntu VM can join as an
-outbound-only worker. The worker does not need a public port, Docker, or a
-provider-specific agent.
+ChatGPT connects to the authenticated MCP gateway. The gateway exposes:
 
-- [Generic Ubuntu worker setup](docs/worker-ubuntu.md)
-- [Worker bootstrap](deploy/bootstrap-ubuntu-worker.sh)
-- [Worker service](deploy/devmcp-worker.service)
+- `machine_status` — inspect the host.
+- `machine_exec` — run a command as root, optionally from an absolute working directory.
+- `vm_status` — compatibility status for the native executor.
 
-```bash
-git clone https://github.com/Davemafy/dev-mcp.git
-cd dev-mcp
-sudo bash deploy/bootstrap-ubuntu-worker.sh
-```
+Use normal paths such as `/srv/devmcp/projects/sauce` or `/opt/projects/my-app`.
+Create, clone and switch projects with ordinary shell commands. Files and
+processes live on the host, not in a newly-created workspace.
 
-Configure the gateway with the same `VM_WORKER_TOKEN` entered during
-bootstrap and give its job queue durable storage. Keep the gateway URL and
-OAuth credentials stable when redeploying the control plane.
+The native service is provider-neutral Ubuntu. Oracle is only the current
+host; the same repository and bootstrap approach can run on any compatible
+Ubuntu VM. The host can be replaced without changing the MCP interface.
 
-**Continuity boundary:** the job queue lives with the gateway, but worker
-workspace files still live under `DEVMCP_WORKSPACE_ROOT`. Use a shared
-persistent filesystem for cross-VM file continuity. A local boot disk is not
-a backup; full workspace/object-storage recovery is not yet implemented.
+See [persistent machine model](docs/persistent-machine.md).
 
-The older native single-VM deployment and Docker polling worker remain
-available as compatibility paths: [native deployment](docs/direct-vultr.md) and
-[Docker worker](docs/persistent-vultr-worker.md).
+## Compatibility
+
+The older `workspace_*`, `vm_workspace_*`, E2B, and outbound-worker tools
+remain temporarily available so existing clients and files are not broken.
+They are compatibility features, not the recommended way to start work.
+Do not create a workspace for ordinary project execution.
+
 
 ## Legacy Railway / E2B deployment (rollback reference)
 
