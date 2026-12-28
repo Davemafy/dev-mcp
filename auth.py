@@ -261,7 +261,7 @@ class OAuth:
         page = ("<!doctype html><html lang='en'><meta charset='utf-8'><title>Authorize dev-mcp</title>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
             "<main style='max-width:25rem;margin:12vh auto;font:16px system-ui;padding:1rem'>"
-            "<h1>Connect dev-mcp</h1><p>This connection grants terminal and filesystem access to a disposable E2B machine.</p>"
+            "<h1>Connect dev-mcp</h1><p>This connection grants terminal and filesystem access to your private DevMCP machine.</p>"
             "<style>label{display:block} input{display:block;box-sizing:border-box;width:100%;min-height:44px;padding:.6rem;margin:.5rem 0 1rem;font:inherit} button{min-height:48px;padding:.7rem 1.5rem;font:inherit;cursor:pointer}</style>"
             "<form method='post' action='/authorize'>"
             f"<p>Client callback: <code>{html.escape(urlsplit(self.verify(flow, 'auth_request')['redirect_uri']).netloc)}</code></p>"
@@ -270,6 +270,29 @@ class OAuth:
             "<p><button type='submit'>Authorize</button></p></form></main></html>")
         return HTMLResponse(page, headers={'Cache-Control':'no-store',
             'Content-Security-Policy':f"default-src 'none'; style-src 'unsafe-inline'; form-action 'self' {callback_origin}"})
+
+    @staticmethod
+    def uses_google_relay(redirect_uri: str) -> bool:
+        """Gemini's Google relay performs a cross-origin redirect after its callback.
+
+        A 30x returned from a form POST keeps the entire redirect chain subject to
+        the submitting document's CSP form-action policy. Chrome/Edge can therefore
+        block the relay's second Google-origin hop even when the first callback
+        origin is allowlisted. A top-level navigation document avoids that trap.
+        """
+        try:
+            parsed = urlsplit(redirect_uri)
+            hosts = {
+                'oauth-redirect.googleusercontent.com',
+                'oauth-redirect-sandbox.googleusercontent.com',
+                'oauth-redirect-test.googleusercontent.com',
+            }
+            return (parsed.scheme == 'https' and parsed.hostname in hosts and
+                    parsed.port in (None, 443) and
+                    (parsed.path.startswith('/r/') or parsed.path.startswith('/a/')) and
+                    not parsed.username and not parsed.password and not parsed.fragment)
+        except ValueError:
+            return False
 
     async def authorize_submit(self, request: Request):
         ip = request.client.host if request.client else 'unknown'
@@ -298,6 +321,30 @@ class OAuth:
             query = parse_qsl(p.query,keep_blank_values=True)
             query.extend([('code',code),('state',flow['state'])])
             location = urlunsplit((p.scheme,p.netloc,p.path,urlencode(query),''))
+            if self.uses_google_relay(flow['redirect_uri']):
+                # Gemini's relay redirects a second time to a different Google
+                # origin. A 303 from this form POST is still constrained by the
+                # source page's form-action CSP at every redirect hop in Chrome
+                # and Edge. Return a top-level navigation page for this callback
+                # family only; preserve the regular 303 flow for other clients.
+                target = html.escape(location, quote=True)
+                page = ("<!doctype html><html lang='en'><meta charset='utf-8'>"
+                    "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                    f"<meta http-equiv='refresh' content='0;url={target}'>"
+                    "<title>Returning to Gemini</title>"
+                    "<main style='max-width:28rem;margin:12vh auto;padding:1rem;"
+                    "font:16px system-ui;line-height:1.5'>"
+                    "<h1>Authorization complete</h1>"
+                    "<p>Returning to Gemini…</p>"
+                    f"<p><a href='{target}'>Continue to Gemini</a></p>"
+                    "</main></html>")
+                return HTMLResponse(page, status_code=200, headers={
+                    'Cache-Control':'no-store',
+                    'Pragma':'no-cache',
+                    'Referrer-Policy':'no-referrer',
+                    'X-Content-Type-Options':'nosniff',
+                    'Content-Security-Policy':"default-src 'none'; base-uri 'none'; form-action 'none'",
+                })
             return RedirectResponse(location,status_code=303, headers={'Cache-Control':'no-store'})
         except (OAuthError, KeyError, UnicodeDecodeError, ValueError):
             return HTMLResponse('Invalid authorization',status_code=400)
